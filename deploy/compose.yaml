@@ -1,0 +1,49 @@
+# Clueless stack on scarif (~/docker/clueless); Mongo stays on the private network.
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: clueless-mongo
+    restart: unless-stopped
+    # Container cap; the WiredTiger cache below must stay well under it.
+    mem_limit: 500m
+    # Give the keyfile the perms mongod requires, then run the stock entrypoint.
+    command:
+      - bash
+      - -c
+      - >
+        install -m 400 -o mongodb -g mongodb /keyfile.src /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all
+        --keyFile /tmp/keyfile --wiredTigerCacheSizeGB 0.25
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set in .env}
+      MONGO_INITDB_DATABASE: clueless
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set in .env}
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/keyfile:/keyfile.src:ro
+      - ./mongo/init-app-user.js:/docker-entrypoint-initdb.d/init-app-user.js:ro
+    # Loopback only: reachable from scarif or an SSH tunnel, never the network.
+    ports:
+      - 127.0.0.1:27017:27017
+    networks: [clueless]
+    # Initiates the single-node replica set (needed for transactions) on first run.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          mongosh --quiet -u root -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval
+          "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+
+volumes:
+  mongo-data:
+
+networks:
+  clueless:
+    name: clueless
+  scarif-tunnel:
+    external: true
