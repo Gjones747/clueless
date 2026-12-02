@@ -33,7 +33,7 @@ Re-running `load` is safe. It refreshes clue fields and merges alternates, so al
 
 ## Schema
 
-`clues.Ensure` creates the collection with a strict `$jsonSchema` validator and indexes, using the shared helpers in [`internal/db`](../../internal/db/db.go) (connect, ensure collection). The Go source of truth is [`internal/clues/clues.go`](../../internal/clues/clues.go).
+`clues.Ensure` creates the collection with a strict `$jsonSchema` validator and indexes, using the shared helpers in [`internal/db`](../../internal/db) (connect, ensure collection). The Go source of truth is [`internal/clues/clues.go`](../../internal/clues/clues.go).
 
 ```jsonc
 {
