@@ -68,31 +68,21 @@ Indexes: `{wikiStatus, wikiCheckedAt}` for the resolver, and `{answer.correctRes
 
 The `clueless` app user has `readWrite`, which can create the collection with its validator but cannot change the validator later (`collMod` needs `dbAdmin`). If the schema changes, `load` prints a warning; apply the new validator as root.
 
-## Running on scarif
+## Running locally
 
-Mongo is only reachable on the `clueless` Docker network, so run the importer in a throwaway Go container on that network. No Go install is needed on scarif.
-
-```sh
-git clone https://github.com/Gjones747/clueless.git ~/clueless-src && cd ~/clueless-src
-set -a; . ~/docker/clueless/.env; set +a   # loads MONGO_APP_PASSWORD
-
-run() {
-  docker run --rm --network clueless -v "$PWD":/src -w /src -v clueless-gocache:/go \
-    -e MONGO_URI="mongodb://clueless:${MONGO_APP_PASSWORD}@mongo:27017/clueless?replicaSet=rs0" \
-    golang:1.26 go run ./cmd/import-clues "$@"
-}
-
-run load        # about a minute; about 530k clues
-```
-
-`wiki` takes hours (about 10 requests per second, roughly 250k distinct answers), so run it detached:
+You need Go (see `go.mod` for the version) and a MongoDB 6.0 or newer that you can reach. A single local `mongod` works; the importer doesn't use transactions, so it doesn't need a replica set.
 
 ```sh
-docker run -d --name clueless-wiki --network clueless -v "$PWD":/src -w /src -v clueless-gocache:/go \
-  -e MONGO_URI="mongodb://clueless:${MONGO_APP_PASSWORD}@mongo:27017/clueless?replicaSet=rs0" \
-  golang:1.26 go run ./cmd/import-clues wiki
-docker logs -f clueless-wiki     # progress every 1,000 clues
-docker rm clueless-wiki          # when it has finished
+export MONGO_URI="mongodb://localhost:27017/?directConnection=true"
+export MONGO_DB=clueless          # optional, this is the default
+
+go run ./cmd/import-clues preview # optional: check parsing without touching the database
+go run ./cmd/import-clues load    # about a minute; about 530k clues
+go run ./cmd/import-clues wiki    # hours; stop and restart any time
 ```
+
+If MongoDB requires a login, put the credentials in the URI, e.g. `mongodb://user:pass@host:27017/clueless`. The user needs `readWrite` on the database.
+
+`wiki` makes about 10 requests per second (`-rate`) to roughly 250k distinct answers, so a full run takes several hours. Use `-limit 100` for a quick test run.
 
 To refresh summaries every few months, run `wiki -refresh 2160h`. This re-checks clues last checked more than 90 days ago, plus any that are still pending.
