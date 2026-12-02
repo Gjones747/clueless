@@ -3,13 +3,12 @@ package clues
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/Gjones747/clueless/internal/db"
 )
 
 const Collection = "clues"
@@ -115,40 +114,6 @@ var indexes = []mongo.IndexModel{
 
 // Ensure creates the clues collection with its validator and indexes, or updates
 // the validator on an existing one.
-func Ensure(ctx context.Context, db *mongo.Database) error {
-	names, err := db.ListCollectionNames(ctx, bson.M{"name": Collection})
-	if err != nil {
-		return fmt.Errorf("list collections: %w", err)
-	}
-	if len(names) == 0 {
-		opts := options.CreateCollection().
-			SetValidator(bson.M{"$jsonSchema": Schema}).
-			SetValidationLevel("strict").
-			SetValidationAction("error")
-		if err := db.CreateCollection(ctx, Collection, opts); err != nil {
-			return fmt.Errorf("create %s: %w", Collection, err)
-		}
-	} else {
-		cmd := bson.D{
-			{Key: "collMod", Value: Collection},
-			{Key: "validator", Value: bson.M{"$jsonSchema": Schema}},
-			{Key: "validationLevel", Value: "strict"},
-			{Key: "validationAction", Value: "error"},
-		}
-		if err := db.RunCommand(ctx, cmd).Err(); err != nil {
-			if !isUnauthorized(err) {
-				return fmt.Errorf("update %s validator: %w", Collection, err)
-			}
-			fmt.Println("warning: not allowed to update the clues validator (needs dbAdmin); keeping the existing one")
-		}
-	}
-	if _, err := db.Collection(Collection).Indexes().CreateMany(ctx, indexes); err != nil {
-		return fmt.Errorf("create %s indexes: %w", Collection, err)
-	}
-	return nil
-}
-
-func isUnauthorized(err error) bool {
-	var ce mongo.CommandError
-	return errors.As(err, &ce) && ce.Code == 13
+func Ensure(ctx context.Context, database *mongo.Database) error {
+	return db.EnsureCollection(ctx, database, Collection, Schema, indexes)
 }

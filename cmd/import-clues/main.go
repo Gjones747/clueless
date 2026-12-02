@@ -14,10 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
-
 	"github.com/Gjones747/clueless/internal/clues"
+	"github.com/Gjones747/clueless/internal/db"
 	"github.com/Gjones747/clueless/internal/importer"
 )
 
@@ -69,12 +67,12 @@ func runLoad(ctx context.Context, args []string) error {
 	src, cache := datasetFlags(fs)
 	fs.Parse(args)
 
-	db, closeDB, err := connect(ctx)
+	database, err := db.ConnectFromEnv(ctx)
 	if err != nil {
 		return err
 	}
-	defer closeDB()
-	if err := clues.Ensure(ctx, db); err != nil {
+	defer database.Client().Disconnect(context.Background())
+	if err := clues.Ensure(ctx, database); err != nil {
 		return err
 	}
 	r, err := importer.OpenDataset(*src, *cache)
@@ -84,7 +82,7 @@ func runLoad(ctx context.Context, args []string) error {
 	defer r.Close()
 
 	start := time.Now()
-	stats, err := importer.Load(ctx, db, r, sourceName(*src))
+	stats, err := importer.Load(ctx, database, r, sourceName(*src))
 	log.Printf("load: %s in %s", stats, time.Since(start).Round(time.Second))
 	return err
 }
@@ -97,12 +95,12 @@ func runWiki(ctx context.Context, args []string) error {
 	limit := fs.Int("limit", 0, "stop after about this many lookups (0 = all)")
 	fs.Parse(args)
 
-	db, closeDB, err := connect(ctx)
+	database, err := db.ConnectFromEnv(ctx)
 	if err != nil {
 		return err
 	}
-	defer closeDB()
-	if err := clues.Ensure(ctx, db); err != nil {
+	defer database.Client().Disconnect(context.Background())
+	if err := clues.Ensure(ctx, database); err != nil {
 		return err
 	}
 	var before time.Time
@@ -110,7 +108,7 @@ func runWiki(ctx context.Context, args []string) error {
 		before = time.Now().Add(-*refresh)
 	}
 	start := time.Now()
-	stats, err := importer.ResolveWiki(ctx, db, importer.NewWikiClient(*rate), *workers, before, *limit)
+	stats, err := importer.ResolveWiki(ctx, database, importer.NewWikiClient(*rate), *workers, before, *limit)
 	log.Printf("wiki: %d lookups, %d found, %d none, %d clues updated in %s",
 		stats.Lookups, stats.Found, stats.None, stats.Clues, time.Since(start).Round(time.Second))
 	return err
@@ -138,28 +136,6 @@ func runPreview(args []string) error {
 	})
 	log.Printf("preview: %s", stats)
 	return err
-}
-
-func connect(ctx context.Context) (*mongo.Database, func(), error) {
-	uri := os.Getenv("MONGO_URI")
-	if uri == "" {
-		return nil, nil, fmt.Errorf("MONGO_URI is not set")
-	}
-	client, err := mongo.Connect(options.Client().ApplyURI(uri))
-	if err != nil {
-		return nil, nil, fmt.Errorf("connect: %w", err)
-	}
-	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	if err := client.Ping(pingCtx, nil); err != nil {
-		client.Disconnect(context.Background())
-		return nil, nil, fmt.Errorf("ping mongo: %w", err)
-	}
-	dbName := os.Getenv("MONGO_DB")
-	if dbName == "" {
-		dbName = "clueless"
-	}
-	return client.Database(dbName), func() { client.Disconnect(context.Background()) }, nil
 }
 
 func sourceName(src string) string {
