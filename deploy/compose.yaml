@@ -56,6 +56,8 @@ services:
     environment:
       PORT: ${API_PORT:?set in .env}
       MONGO_URI: mongodb://clueless:${MONGO_APP_PASSWORD:?set in .env}@mongo:27017/clueless?replicaSet=rs0
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
     networks: [clueless, scarif-tunnel]
     depends_on:
       mongo:
