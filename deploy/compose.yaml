@@ -6,8 +6,8 @@ services:
     image: mongo:8.0
     container_name: clueless-mongo
     restart: unless-stopped
-    # Container cap; the WiredTiger cache below must stay well under it.
-    mem_limit: 500m
+    # Container cap; covers mongod (0.25 GB cache plus overhead) and the healthcheck's mongosh.
+    mem_limit: 1g
     # Give the keyfile the perms mongod requires, then run the stock entrypoint.
     command:
       - bash
