@@ -21,15 +21,17 @@ type Stats struct {
 	Kept     int
 	Inserted int64
 	Updated  int64
+	Deleted  int64
 	Skipped  map[string]int
 }
 
 func (s Stats) String() string {
-	return fmt.Sprintf("rows=%d kept=%d inserted=%d updated=%d skipped=%v", s.Rows, s.Kept, s.Inserted, s.Updated, s.Skipped)
+	return fmt.Sprintf("rows=%d kept=%d inserted=%d updated=%d deleted=%d skipped=%v", s.Rows, s.Kept, s.Inserted, s.Updated, s.Deleted, s.Skipped)
 }
 
-// Parse reads the dataset and calls fn for each kept, deduplicated clue.
-func Parse(r io.Reader, source string, fn func(clues.Clue) error) (Stats, error) {
+// Parse reads the dataset and calls fn for each kept, deduplicated clue, and drop
+// (if non-nil) with the ID of each clue removed by a content filter.
+func Parse(r io.Reader, source string, fn func(clues.Clue) error, drop func(id string)) (Stats, error) {
 	stats := Stats{Skipped: map[string]int{}}
 	seen := map[string]bool{}
 	var fnErr error
@@ -44,6 +46,9 @@ func Parse(r io.Reader, source string, fn func(clues.Clue) error) (Stats, error)
 		}
 		if reason != "" {
 			stats.Skipped[reason]++
+			if drop != nil && reason != SkipDuplicate && c.ID != "" {
+				drop(c.ID)
+			}
 			return
 		}
 		seen[c.ID] = true
@@ -61,13 +66,14 @@ func Parse(r io.Reader, source string, fn func(clues.Clue) error) (Stats, error)
 
 const batchSize = 1000
 
-// Load upserts every clue from the dataset. Re-running is safe: clue fields are
-// refreshed, alternates are merged (keeping ones added by appeals) and Wikipedia
-// data is left alone.
+// Load upserts every clue from the dataset and deletes stored clues that a filter now
+// drops. Re-running is safe: clue fields are refreshed, alternates are merged (keeping
+// ones added by appeals) and Wikipedia data is left alone.
 func Load(ctx context.Context, db *mongo.Database, r io.Reader, source string) (Stats, error) {
 	coll := db.Collection(clues.Collection)
 	now := time.Now().UTC()
 	var batch []mongo.WriteModel
+	var dropped []string
 	var inserted, updated int64
 	written := 0
 
@@ -99,11 +105,18 @@ func Load(ctx context.Context, db *mongo.Database, r io.Reader, source string) (
 			}
 		}
 		return nil
-	})
+	}, func(id string) { dropped = append(dropped, id) })
 	if err == nil {
 		err = flush()
 	}
 	stats.Inserted, stats.Updated = inserted, updated
+	if err == nil && len(dropped) > 0 {
+		res, delErr := coll.DeleteMany(ctx, bson.M{"_id": bson.M{"$in": dropped}})
+		if delErr != nil {
+			return stats, fmt.Errorf("delete dropped clues: %w", delErr)
+		}
+		stats.Deleted = res.DeletedCount
+	}
 	return stats, err
 }
 

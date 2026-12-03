@@ -73,6 +73,33 @@ func TestNeedsMedia(t *testing.T) {
 	}
 }
 
+func TestNeedsSpokenWord(t *testing.T) {
+	spoken := []string{
+		"You have the honor of spelling...",
+		"Make yourself useful & spell...",
+		"Phone home & then spell....",
+		"Get onboard & cruise to the spelling of...",
+		"This constellation always wins in Follow the Leda—Spell...",
+	}
+	text := []string{
+		"How Aretha Franklin spelled what Rodney Dangerfield doesn't get",
+		"Congratulations! Now spell this synonym...",
+		"1984: Champ Daniel Greenblatt correctly spelled...",
+		"U.S. president Dwight...",
+		"Spell this word for the young of a goose that's also the surname of an actor named Ryan",
+	}
+	for _, s := range spoken {
+		if !NeedsSpokenWord(s) {
+			t.Errorf("NeedsSpokenWord(%q) = false, want true", s)
+		}
+	}
+	for _, s := range text {
+		if NeedsSpokenWord(s) {
+			t.Errorf("NeedsSpokenWord(%q) = true, want false", s)
+		}
+	}
+}
+
 const sampleTSV = "round\tclue_value\tdaily_double_value\tcategory\tcomments\tanswer\tquestion\tair_date\tnotes\n" +
 	"1\t100\t0\tLAKES & RIVERS\t\tRiver mentioned most often in the Bible\tthe Jordan\t1984-09-10\t\n" +
 	"2\t800\t1500\tPRESIDENTS\t(Alex: Last names only.)\tHe was the hero of New Orleans\t(Andrew) Jackson\t1990-01-02\tTournament game 1.\n" +
@@ -80,21 +107,32 @@ const sampleTSV = "round\tclue_value\tdaily_double_value\tcategory\tcomments\tan
 	"1\t200\t0\tLAKES & RIVERS\t\tRiver mentioned most often in the Bible!\tThe Jordan\t2001-05-05\t\n" +
 	"1\t400\t0\tSCIENCE\t\t(Jon of the Clue Crew shows a diagram on a monitor.) These cells...\tneurons\t2010-01-01\t\n" +
 	"1\t400\t0\tBELLS\t\tAny one of the Baby Bells\t(1 of) Ameritech or NYNEX\t1995-01-01\t\n" +
+	"1\t300\t0\tTHE DREADED SPELLING CATEGORY\t\tYou have the honor of spelling...\tP-R-I-V-I-L-E-G-E\t2000-12-25\t\n" +
 	"1\tnope\t0\tBAD\t\ttext\tresponse\t1995-01-01\t\n" +
 	"1\t400\t0\ttoo few fields\n"
 
 func TestParse(t *testing.T) {
 	var got []clues.Clue
+	var dropped []string
 	stats, err := Parse(strings.NewReader(sampleTSV), "test", func(c clues.Clue) error {
 		got = append(got, c)
 		return nil
-	})
+	}, func(id string) { dropped = append(dropped, id) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantSkipped := map[string]int{SkipDuplicate: 1, SkipMedia: 1, SkipOneOf: 1, SkipBadRow: 2}
-	if stats.Rows != 8 || stats.Kept != 3 || !reflect.DeepEqual(stats.Skipped, wantSkipped) {
+	wantSkipped := map[string]int{SkipDuplicate: 1, SkipMedia: 1, SkipOneOf: 1, SkipSpoken: 1, SkipBadRow: 2}
+	if stats.Rows != 9 || stats.Kept != 3 || !reflect.DeepEqual(stats.Skipped, wantSkipped) {
 		t.Fatalf("stats = %+v", stats)
+	}
+	// Content-filtered clues are reported for deletion; duplicates share a kept clue's ID and are not.
+	wantDropped := []string{
+		ClueID("(Jon of the Clue Crew shows a diagram on a monitor.) These cells...", "neurons"),
+		ClueID("Any one of the Baby Bells", "(1 of) Ameritech or NYNEX"),
+		ClueID("You have the honor of spelling...", "P-R-I-V-I-L-E-G-E"),
+	}
+	if !reflect.DeepEqual(dropped, wantDropped) {
+		t.Errorf("dropped = %q, want %q", dropped, wantDropped)
 	}
 
 	dd := got[1]
@@ -113,7 +151,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestParseRejectsUnknownHeader(t *testing.T) {
-	_, err := Parse(strings.NewReader("a\tb\n1\t2\n"), "test", func(clues.Clue) error { return nil })
+	_, err := Parse(strings.NewReader("a\tb\n1\t2\n"), "test", func(clues.Clue) error { return nil }, nil)
 	if err == nil {
 		t.Fatal("want error for unexpected header")
 	}
