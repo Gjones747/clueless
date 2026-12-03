@@ -133,7 +133,7 @@ func runPreview(args []string) error {
 			return enc.Encode(c)
 		}
 		return nil
-	})
+	}, nil)
 	log.Printf("preview: %s", stats)
 	return err
 }

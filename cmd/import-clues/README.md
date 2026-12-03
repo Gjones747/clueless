@@ -17,7 +17,7 @@ The importer does not crawl J! Archive. That site's robots.txt asks for 20 secon
 ## Pipeline
 
 1. **Clean:** undo the dataset's `\"` and HTML escapes and collapse whitespace.
-2. **Drop:** clues presented on video or with audio (a stage direction like "(Sarah of the Clue Crew reports…)", or "[music plays]"), and "(1 of) …" responses that accept any item from a list.
+2. **Drop:** clues presented on video or with audio (a stage direction like "(Sarah of the Clue Crew reports…)", or "[music plays]"), spelling clues where the host said the word aloud ("Make yourself useful & spell…"), and "(1 of) …" responses that accept any item from a list. `load` also deletes any stored copies of dropped clues, so tightening a filter cleans up earlier imports.
 3. **Answers:** split the J! Archive response into a correct response plus alternates:
    - `(Andrew) Jackson` → `Andrew Jackson`, alternate `Jackson`
    - `a marionette (or a puppet)` → `a marionette`, alternate `a puppet`
@@ -29,7 +29,7 @@ The importer does not crawl J! Archive. That site's robots.txt asks for 20 secon
 5. **Score:** the value is the board value; Daily Doubles keep their board value, and Final Jeopardy is a flat $2,000.
 6. **Wikipedia:** `wiki` tries up to 3 titles built from the answer against Wikipedia's REST summary API, following redirects. A missing article or a disambiguation page means no confident match: the clue gets `wikiStatus: "none"` and the app hides the box. All clues with the same correct response are filled from a single lookup.
 
-Re-running `load` is safe. It refreshes clue fields and merges alternates, so alternates added by upheld appeals are kept, and it never touches Wikipedia data. `wiki` is resumable: stop it at any time and the next run picks up the clues that are still pending.
+Re-running `load` is safe. It refreshes clue fields, deletes clues a filter now drops and merges alternates, so alternates added by upheld appeals are kept, and it never touches Wikipedia data. `wiki` is resumable: stop it at any time and the next run picks up the clues that are still pending.
 
 ## Schema
 

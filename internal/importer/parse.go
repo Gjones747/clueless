@@ -36,6 +36,7 @@ const (
 	SkipEmpty     = "empty"
 	SkipMedia     = "media"
 	SkipOneOf     = "one_of"
+	SkipSpoken    = "spoken"
 	SkipDuplicate = "duplicate"
 )
 
@@ -112,7 +113,16 @@ func NeedsMedia(text string) bool {
 	return strings.Contains(lower, "the following:") || strings.Contains(lower, "clue crew")
 }
 
-// Transform converts a row to a clue, or returns a skip reason.
+var spokenWordRe = regexp.MustCompile(`(?i)\bspell(ing)?( of)?[:,]?\s*(\.{3,}|…)["']*$`)
+
+// NeedsSpokenWord reports spelling clues like "Make yourself useful & spell...",
+// where the host said the word aloud and the text alone can't be answered.
+func NeedsSpokenWord(text string) bool {
+	return spokenWordRe.MatchString(text)
+}
+
+// Transform converts a row to a clue, or returns a skip reason. Clues dropped by a
+// content filter (media, spoken, one_of) still carry their ID so stored copies can be deleted.
 func Transform(r Row, source string) (clues.Clue, string) {
 	text := Clean(r.Text)
 	rawResponse := Clean(r.Response)
@@ -120,11 +130,15 @@ func Transform(r Row, source string) (clues.Clue, string) {
 	if text == "" || rawResponse == "" || category == "" || text == "=" {
 		return clues.Clue{}, SkipEmpty
 	}
+	id := ClueID(text, rawResponse)
 	if NeedsMedia(text) {
-		return clues.Clue{}, SkipMedia
+		return clues.Clue{ID: id}, SkipMedia
+	}
+	if NeedsSpokenWord(text) {
+		return clues.Clue{ID: id}, SkipSpoken
 	}
 	if strings.HasPrefix(strings.ToLower(rawResponse), "(1 of)") {
-		return clues.Clue{}, SkipOneOf
+		return clues.Clue{ID: id}, SkipOneOf
 	}
 	correct, alternates := ParseResponse(rawResponse)
 	if correct == "" {
@@ -132,7 +146,7 @@ func Transform(r Row, source string) (clues.Clue, string) {
 	}
 
 	c := clues.Clue{
-		ID:              ClueID(text, rawResponse),
+		ID:              id,
 		Category:        category,
 		CategoryComment: Clean(r.Comments),
 		Text:            text,
