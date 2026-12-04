@@ -26,10 +26,11 @@ func main() {
 	}
 	defer database.Client().Disconnect(context.Background())
 
-	addr := os.Getenv("ADDR")
-	if addr == "" {
-		addr = ":8080"
+	port := os.Getenv("PORT")
+	if port == "" {
+		log.Fatal("PORT is not set")
 	}
+	addr := ":" + port
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           api.NewServer(api.MongoClues(database)).Handler(),

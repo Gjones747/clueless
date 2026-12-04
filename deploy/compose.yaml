@@ -46,7 +46,7 @@ services:
       start_period: 30s
       retries: 5
 
-  # Public API; cloudflared reaches it on the tunnel network as http://clueless-api:8080. No host ports.
+  # Public API; cloudflared reaches it on the tunnel network on API_PORT. No host ports.
   api:
     build: https://github.com/Gjones747/clueless.git#main
     image: clueless:latest
@@ -54,6 +54,7 @@ services:
     restart: unless-stopped
     entrypoint: [/usr/local/bin/api]
     environment:
+      PORT: ${API_PORT:?set in .env}
       MONGO_URI: mongodb://clueless:${MONGO_APP_PASSWORD:?set in .env}@mongo:27017/clueless?replicaSet=rs0
     networks: [clueless, scarif-tunnel]
     depends_on:
