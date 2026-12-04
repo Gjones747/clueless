@@ -26,10 +26,8 @@ export function initials(name: string): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// "Season 25 · Aired Mar 12, 2009"; parsed by hand so the time zone can't shift the day.
+// "Aired Mar 12, 2009"; parsed by hand so the time zone can't shift the day.
 export function airedLine(clue: Clue): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clue.airDate ?? '');
-  const aired = m ? `Aired ${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : '';
-  const season = clue.season ? `Season ${clue.season}` : '';
-  return [season, aired].filter(Boolean).join(' · ');
+  return m ? `Aired ${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : '';
 }
