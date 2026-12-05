@@ -15,13 +15,18 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'sh.gavn.clueless',
+    icon: {
+      light: './assets/icon.png',
+      dark: './assets/icon-dark.png',
+      tinted: './assets/icon-tinted.png',
+    },
     supportsTablet: false,
     usesAppleSignIn: true,
   },
   android: {
     package: 'sh.gavn.clueless',
     adaptiveIcon: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#EFEFE6',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
