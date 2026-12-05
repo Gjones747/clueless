@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { api } from '../api/client';
 import type { LeaderboardEntry } from '../api/types';
 import { useIsSignedIn, useSession } from '../auth/session';
-import { FlameIcon, PersonIcon, PlayIcon } from '../components/Icons';
-import { SignInButtons } from '../components/SignInButtons';
+import { FlameIcon, PersonIcon, PhoneIcon, PlayIcon, RepeatIcon, TrophyIcon, XIcon } from '../components/Icons';
 import { Avatar, Button, Header, T } from '../components/ui';
+import { getState, setState } from '../game/db';
 import { game, useGame } from '../game/store';
 import { formatMoney, initials } from '../lib/money';
 import { colors, type } from '../theme';
@@ -80,7 +80,7 @@ export default function Home() {
           <T weight={800} style={styles.playText}>Play</T>
         </Pressable>
 
-        {signedIn ? <Leaderboard entries={entries} /> : <GuestCard />}
+        {signedIn ? <Leaderboard entries={entries} /> : <GuestPrompt />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -129,12 +129,66 @@ function Leaderboard({ entries }: { entries: LeaderboardEntry[] | null }) {
   );
 }
 
-function GuestCard() {
+const PROMO_DISMISSED = 'signupPromoDismissed';
+
+function GuestPrompt() {
+  const [dismissed, setDismissed] = useState(() => getState(PROMO_DISMISSED, false));
+  const dismiss = () => {
+    setState(PROMO_DISMISSED, true);
+    setDismissed(true);
+  };
+  return dismissed ? <GuestLine /> : <SignUpPromo onDismiss={dismiss} />;
+}
+
+function SignUpPromo({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <View style={styles.guestCard}>
-      <T weight={700} style={styles.guestTitle}>Sign up to save your progress and compete with friends</T>
-      <SignInButtons />
+    <View style={styles.promo}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onDismiss} style={styles.promoClose}>
+        <XIcon size={16} color={colors.warmGray} />
+      </Pressable>
+      <View style={{ gap: 6, paddingRight: 32 }}>
+        <T style={[type.label, { fontSize: 11 }]}>Free account</T>
+        <T weight={800} style={styles.promoTitle}>Play for keeps</T>
+      </View>
+      <View style={{ gap: 14 }}>
+        <Perk icon={<TrophyIcon />} title="Compete with friends" body="See where your bank ranks on the leaderboard." />
+        <Perk icon={<RepeatIcon />} title="Master your misses" body="Clues you get wrong come back until you nail them." />
+        <Perk icon={<PhoneIcon />} title="Never lose your streak" body="Your bank and streak follow you to any phone." />
+      </View>
+      <View style={{ gap: 8 }}>
+        <Button title="Sign up free" onPress={() => router.push('/sign-in')} />
+        <T style={styles.promoFoot}>With Apple or Google. No password.</T>
+      </View>
     </View>
+  );
+}
+
+function Perk({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
+  return (
+    <View style={styles.perk}>
+      <View style={styles.perkIcon}>{icon}</View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight={700} style={{ fontSize: 15 }}>{title}</T>
+        <T style={styles.perkBody}>{body}</T>
+      </View>
+    </View>
+  );
+}
+
+function GuestLine() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push('/sign-in')}
+      hitSlop={8}
+      style={({ pressed }) => [styles.guest, pressed && { opacity: 0.6 }]}
+    >
+      <T style={styles.guestText}>
+        Playing as a guest.{' '}
+        <T weight={700} style={styles.guestLink}>Sign up</T>
+        {' '}to save progress.
+      </T>
+    </Pressable>
   );
 }
 
@@ -155,6 +209,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
   rowRule: { borderBottomWidth: 1, borderBottomColor: colors.rule },
   player: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
-  guestCard: { backgroundColor: colors.card, borderRadius: 12, padding: 20, gap: 16, alignItems: 'center' },
-  guestTitle: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
+  promo: { backgroundColor: colors.card, borderRadius: 16, paddingTop: 22, padding: 20, gap: 18 },
+  promoClose: { position: 'absolute', top: 4, right: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  promoTitle: { fontSize: 22, lineHeight: 27 },
+  promoFoot: { fontSize: 12, textAlign: 'center', color: colors.warmGray },
+  perk: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  perkIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' },
+  perkBody: { fontSize: 13, lineHeight: 18, color: colors.warmGray },
+  guest: { alignSelf: 'center', marginTop: -8 },
+  guestText: { fontSize: 14, lineHeight: 20, textAlign: 'center', color: colors.warmGray },
+  guestLink: { fontSize: 14, color: colors.ink, textDecorationLine: 'underline' },
 });
