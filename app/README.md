@@ -5,7 +5,7 @@ The Clueless iOS app: Expo (SDK 58) + React Native + Expo Router. Screens follow
 ## Run it
 
 ```
-cp .env.example .env.local      # EXPO_PUBLIC_MOCK_API=1 runs without a backend
+cp .env.example .env.local      # points at https://clueless-api.gavn.sh; EXPO_PUBLIC_MOCK_API=1 runs without a backend
 npm install
 npx expo run:ios                # dev build in the simulator (first build takes a few minutes)
 ```
@@ -30,7 +30,7 @@ npm run typecheck
 
 ## What the app expects from the backend
 
-The backend has only auth so far. The app is written against the design doc's API, plus these details the doc leaves open:
+The backend serves only `GET /guest/clues` so far, so guest play works against it but sign-in, refill and sync need `EXPO_PUBLIC_MOCK_API=1` until those endpoints exist. The app is written against the design doc's API, plus these details the doc leaves open:
 
 - **Device ID:** game endpoints get an `X-Device-Id` header (a UUID kept in the keychain, so it survives reinstalls).
 - **`GET /game/tickets`** returns `{"tickets": [...]}`. The app calls it once after sign-in to recover open tickets.
@@ -42,7 +42,7 @@ The backend has only auth so far. The app is written against the design doc's AP
 
 | Variable | Meaning |
 | --- | --- |
-| `EXPO_PUBLIC_API_URL` | Backend base URL |
+| `EXPO_PUBLIC_API_URL` | Backend base URL (default `https://clueless-api.gavn.sh`) |
 | `EXPO_PUBLIC_MOCK_API` | `1` uses the in-app fake backend |
 | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google iOS OAuth client. Also turns on the Google Sign-In config plugin |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Optional. If set, Google ID tokens are issued for this client ID instead of the iOS one, so the server's `GOOGLE_CLIENT_IDS` must include whichever one is used |
