@@ -28,7 +28,7 @@ export type Api = {
   leaderboard(token: string, period: 'all' | 'week'): Promise<LeaderboardResponse>;
 };
 
-const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://clueless-api.gavn.sh').replace(/\/$/, '');
 const TIMEOUT_MS = 15_000;
 
 async function request<T>(
