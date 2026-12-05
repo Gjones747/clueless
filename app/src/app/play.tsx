@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { BackIcon, CheckIcon, ExternalIcon, XIcon } from '../components/Icons';
@@ -18,6 +19,7 @@ export default function Play() {
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [typed, setTyped] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
 
   // Picks up the first clue once a refill lands.
   useEffect(() => {
@@ -63,15 +65,25 @@ export default function Play() {
         right={<BankPill bank={snap.bank} delta={outcome?.delta} tone={tone} />}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={[styles.main, answered && { paddingBottom: footerHeight + 8 }]} keyboardShouldPersistTaps="handled">
           {!card ? (
             <Empty fetching={snap.fetching} online={snap.online} />
           ) : answered && outcome ? (
-            <Result card={card} typed={answered.typed} outcome={outcome} appealed={answered.appealed} canAppeal={snap.mode === 'account'} onNext={next} onAppeal={appeal} />
+            <Result card={card} typed={answered.typed} outcome={outcome} />
           ) : (
             <Question card={card} typed={typed} setTyped={setTyped} onSubmit={submit} />
           )}
         </ScrollView>
+        {card && answered && outcome && (
+          <ResultFooter
+            outcome={outcome}
+            appealed={answered.appealed}
+            canAppeal={snap.mode === 'account'}
+            onNext={next}
+            onAppeal={appeal}
+            onHeight={setFooterHeight}
+          />
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -134,17 +146,7 @@ function Question({ card, typed, setTyped, onSubmit }: { card: PlayCard; typed: 
   );
 }
 
-type ResultProps = {
-  card: PlayCard;
-  typed: string | null;
-  outcome: Outcome;
-  appealed: boolean;
-  canAppeal: boolean;
-  onNext: () => void;
-  onAppeal: () => void;
-};
-
-function Result({ card, typed, outcome, appealed, canAppeal, onNext, onAppeal }: ResultProps) {
+function Result({ card, typed, outcome }: { card: PlayCard; typed: string | null; outcome: Outcome }) {
   const correct = outcome.result === 'correct';
   const passed = outcome.result === 'passed';
   return (
@@ -195,9 +197,36 @@ function Result({ card, typed, outcome, appealed, canAppeal, onNext, onAppeal }:
         </View>
       )}
 
+    </>
+  );
+}
+
+type FooterProps = {
+  outcome: Outcome;
+  appealed: boolean;
+  canAppeal: boolean;
+  onNext: () => void;
+  onAppeal: () => void;
+  onHeight: (h: number) => void;
+};
+
+// Pinned over the scroll view so Next is always reachable; content fades out behind it.
+function ResultFooter({ outcome, appealed, canAppeal, onNext, onAppeal, onHeight }: FooterProps) {
+  const wrong = outcome.result === 'wrong';
+  return (
+    <View style={styles.footer} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
+      <Svg style={styles.fade} width="100%" height="100%" pointerEvents="none">
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.page} stopOpacity="0" />
+            <Stop offset="1" stopColor={colors.page} stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#fade)" />
+      </Svg>
       <View style={styles.actions}>
         <Button title="Next clue" onPress={onNext} />
-        {!correct && !passed && canAppeal && (
+        {wrong && canAppeal && (
           appealed ? (
             <T weight={600} style={styles.appealed}>Appeal sent for review</T>
           ) : (
@@ -205,7 +234,7 @@ function Result({ card, typed, outcome, appealed, canAppeal, onNext, onAppeal }:
           )
         )}
       </View>
-    </>
+    </View>
   );
 }
 
@@ -255,7 +284,9 @@ const styles = StyleSheet.create({
   wikiLink: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wikiSummary: { fontSize: 14, lineHeight: 21, color: colors.body },
   wikiCredit: { fontSize: 11, color: colors.warmGray },
-  actions: { marginTop: 'auto', gap: 8 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 28 },
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, height: 28 },
+  actions: { gap: 8, paddingHorizontal: 24, paddingBottom: 12, backgroundColor: colors.page },
   appealText: { fontSize: 13, color: colors.warmGray, textDecorationLine: 'underline' },
   appealed: { fontSize: 13, color: colors.warmGray, textAlign: 'center', paddingVertical: 12 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 24 },
