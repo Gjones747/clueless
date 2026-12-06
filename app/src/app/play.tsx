@@ -52,7 +52,7 @@ export default function Play() {
 
   // The server's grade wins if it disagrees with the phone's.
   const outcome = answered && card ? (snap.corrections[card.id] ?? answered.outcome) : null;
-  const tone = outcome ? (outcome.result === 'correct' ? 'correct' : 'wrong') : 'neutral';
+  const tone = outcome?.result === 'correct' ? 'correct' : outcome?.result === 'wrong' ? 'wrong' : 'neutral';
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -62,7 +62,7 @@ export default function Play() {
             <BackIcon />
           </Pressable>
         }
-        right={<BankPill bank={snap.bank} delta={outcome?.delta} tone={tone} />}
+        right={<BankPill bank={snap.bank} delta={outcome?.delta || undefined} tone={tone} />}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={[styles.main, answered && { paddingBottom: footerHeight + 8 }]} keyboardShouldPersistTaps="handled">
@@ -107,7 +107,6 @@ function ClueHeading({ card, compact }: { card: PlayCard; compact?: boolean }) {
 }
 
 function Question({ card, typed, setTyped, onSubmit }: { card: PlayCard; typed: string; setTyped: (s: string) => void; onSubmit: (a: string | null) => void }) {
-  const value = clueValue(card.clue);
   const canSubmit = typed.trim().length > 0;
   const submit = () => canSubmit && onSubmit(typed.trim());
   return (
@@ -134,12 +133,7 @@ function Question({ card, typed, setTyped, onSubmit }: { card: PlayCard; typed: 
         <Button
           variant="secondary"
           onPress={() => onSubmit(null)}
-          accessibilityLabel={`Pass, costs ${formatMoney(value)}`}
-          title={
-            <T weight={600} style={{ fontSize: 14 }}>
-              Pass <T weight={600} style={{ fontSize: 14, color: colors.warmGray }}>({formatMoney(-value)})</T>
-            </T>
-          }
+          title="Pass"
         />
       </View>
     </>

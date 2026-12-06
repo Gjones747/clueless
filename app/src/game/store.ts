@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import { api, ApiError } from '../api/client';
 import type { ServerResult, SyncItem } from '../api/types';
 import { grade } from '../grader/grade';
-import { clueValue } from '../lib/money';
+import { answerDelta, clueValue } from '../lib/money';
 import * as db from './db';
 import type { Mode, OutboxRow, PlayCard } from './db';
 
@@ -169,7 +169,7 @@ class GameStore {
     const value = clueValue(card.clue);
     const result: ServerResult =
       typed === null ? 'passed' : grade(typed, card.answer.correctResponse, card.answer.alternates);
-    const delta = result === 'correct' ? value : -value;
+    const delta = answerDelta(result, value);
 
     db.transaction(() => {
       db.deleteTicket(card.id);
