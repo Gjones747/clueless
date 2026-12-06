@@ -3,7 +3,7 @@ import type { Api } from './client';
 import type { SyncResult, Ticket, User } from './types';
 import { sampleClues } from './sampleClues';
 import { grade } from '../grader/grade';
-import { clueValue } from '../lib/money';
+import { answerDelta, clueValue } from '../lib/money';
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,7 +66,7 @@ export const mockApi: Api = {
       if (!t) return { attemptId: a.attemptId, status: 'not_found' };
       const value = clueValue(t.clue);
       const result = 'pass' in a ? 'passed' : grade(a.answer, t.answer.correctResponse, t.answer.alternates);
-      const delta = result === 'correct' ? value : -value;
+      const delta = answerDelta(result, value);
       user = { ...user, bank: user.bank + delta, streak: result === 'correct' ? user.streak + 1 : 0 };
       open.delete(a.attemptId);
       const r: SyncResult = { attemptId: a.attemptId, status: 'applied', result, delta };

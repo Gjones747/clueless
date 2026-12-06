@@ -1,10 +1,15 @@
-import type { Clue } from '../api/types';
+import type { Clue, ServerResult } from '../api/types';
 
 export const FINAL_JEOPARDY_VALUE = 2000;
 
 export function clueValue(clue: Clue): number {
   if (clue.round === 'final' || !clue.value) return FINAL_JEOPARDY_VALUE;
   return clue.value;
+}
+
+// Coryat scoring: passes cost nothing; wrong answers cost the clue's value.
+export function answerDelta(result: ServerResult, value: number): number {
+  return result === 'correct' ? value : result === 'wrong' ? -value : 0;
 }
 
 const MINUS = '−';
