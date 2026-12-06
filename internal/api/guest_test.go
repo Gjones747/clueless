@@ -57,7 +57,7 @@ func TestGuestCluesCount(t *testing.T) {
 		{"?count=abc", 400, 0},
 	} {
 		src := &fakeClues{}
-		rec := get(t, NewServer(src).Handler(), "/guest/clues"+tc.query, "")
+		rec := get(t, NewServer(src, nil).Handler(), "/guest/clues"+tc.query, "")
 		if rec.Code != tc.status || src.asked != tc.asked {
 			t.Errorf("%q: status %d asked %d, want %d asked %d", tc.query, rec.Code, src.asked, tc.status, tc.asked)
 		}
@@ -65,7 +65,7 @@ func TestGuestCluesCount(t *testing.T) {
 }
 
 func TestGuestCluesShape(t *testing.T) {
-	rec := get(t, NewServer(&fakeClues{}).Handler(), "/guest/clues?count=1", "")
+	rec := get(t, NewServer(&fakeClues{}, nil).Handler(), "/guest/clues?count=1", "")
 	var body map[string][]map[string]map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
@@ -86,14 +86,14 @@ func TestGuestCluesShape(t *testing.T) {
 }
 
 func TestGuestCluesError(t *testing.T) {
-	rec := get(t, NewServer(&fakeClues{err: errors.New("down")}).Handler(), "/guest/clues", "")
+	rec := get(t, NewServer(&fakeClues{err: errors.New("down")}, nil).Handler(), "/guest/clues", "")
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status %d, want 500", rec.Code)
 	}
 }
 
 func TestGuestCluesRateLimit(t *testing.T) {
-	s := NewServer(&fakeClues{})
+	s := NewServer(&fakeClues{}, nil)
 	now := time.Unix(0, 0)
 	s.guestLimit.now = func() time.Time { return now }
 	h := s.Handler()
