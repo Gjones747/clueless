@@ -5,10 +5,11 @@ Loads past Jeopardy clues into the `clues` collection and adds a Wikipedia summa
 ```
 import-clues load      # download the dataset, clean it, upsert into Mongo
 import-clues wiki      # resolve Wikipedia articles for clues that don't have one yet
+import-clues apply-overrides overrides.jsonl  # add hand-reviewed alternates and Wikipedia picks
 import-clues preview   # parse the dataset and print sample clues (no database)
 ```
 
-`MONGO_URI` is required for `load` and `wiki`. `MONGO_DB` defaults to `clueless`.
+`MONGO_URI` is required for every command except `preview`. `MONGO_DB` defaults to `clueless`.
 
 ## Source
 
@@ -57,6 +58,7 @@ Re-running `load` is safe. It refreshes clue fields, deletes clues a filter now 
   },
   "wikiStatus": "found",                     // pending | found | none
   "wikiCheckedAt": ISODate("..."),
+  "wikiSource": "manual",                    // optional; only on hand-picked articles
   "source": "jwolle1/jeopardy_dataset_seasons_1-42.zip",
   "importedAt": ISODate("...")
 }
@@ -85,4 +87,15 @@ If MongoDB requires a login, put the credentials in the URI, e.g. `mongodb://use
 
 `wiki` makes about 10 requests per second (`-rate`) to roughly 250k distinct answers, so a full run takes several hours. Use `-limit 100` for a quick test run.
 
-To refresh summaries every few months, run `wiki -refresh 2160h`. This re-checks clues last checked more than 90 days ago, plus any that are still pending.
+To refresh summaries every few months, run `wiki -refresh 2160h`. This re-checks clues last checked more than 90 days ago, plus any that are still pending. Hand-picked articles (`wikiSource: "manual"`) are skipped.
+
+## Overrides
+
+`apply-overrides` applies a JSON Lines file of hand-reviewed fixes. Each line is one of:
+
+```jsonc
+{"response": "John F. Kennedy", "alternates": ["JFK"]}   // added to every clue with this correct response
+{"title": "Mercury (planet)", "ids": ["465291e9...", ...]} // Wikipedia article for these clues
+```
+
+Alternates are merged with `$addToSet`. For each title it fetches the summary (about 10 requests per second), skips titles that are missing or disambiguation pages, and sets `wiki`, `wikiStatus: "found"` and `wikiSource: "manual"`. It never replaces an article the resolver already found. Re-running is safe and skips clues already filled, so it can be stopped and restarted.

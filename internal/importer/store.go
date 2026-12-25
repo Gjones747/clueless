@@ -159,13 +159,14 @@ type WikiStats struct {
 }
 
 // ResolveWiki looks up a Wikipedia article for every pending clue, plus clues
-// last checked before refreshBefore when it is non-zero. Clues sharing a correct
-// response are resolved with one lookup.
+// last checked before refreshBefore when it is non-zero (except hand-picked ones).
+// Clues sharing a correct response are resolved with one lookup.
 func ResolveWiki(ctx context.Context, db *mongo.Database, wc *WikiClient, workers int, refreshBefore time.Time, limit int) (WikiStats, error) {
 	coll := db.Collection(clues.Collection)
 	todo := bson.M{"wikiStatus": clues.WikiPending}
 	if !refreshBefore.IsZero() {
-		todo = bson.M{"$or": bson.A{todo, bson.M{"wikiCheckedAt": bson.M{"$lt": refreshBefore}}}}
+		// Hand-picked articles keep their pick; the resolver would replace it with its own guess.
+		todo = bson.M{"$or": bson.A{todo, bson.M{"wikiCheckedAt": bson.M{"$lt": refreshBefore}, "wikiSource": bson.M{"$ne": clues.WikiManual}}}}
 	}
 
 	var (

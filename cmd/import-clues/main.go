@@ -22,11 +22,12 @@ import (
 const usage = `usage: import-clues <command> [flags]
 
 commands:
-  load     download the clue dataset and upsert it into the clues collection
-  wiki     resolve Wikipedia articles and summaries for clues
-  preview  parse the dataset and print sample clues as JSON (no database)
+  load             download the clue dataset and upsert it into the clues collection
+  wiki             resolve Wikipedia articles and summaries for clues
+  apply-overrides  add hand-reviewed alternates and Wikipedia picks from a file
+  preview          parse the dataset and print sample clues as JSON (no database)
 
-MONGO_URI (required for load and wiki) is the MongoDB connection string.
+MONGO_URI (required for load, wiki and apply-overrides) is the MongoDB connection string.
 Run "import-clues <command> -h" for a command's flags.
 `
 
@@ -45,6 +46,8 @@ func main() {
 		err = runLoad(ctx, args)
 	case "wiki":
 		err = runWiki(ctx, args)
+	case "apply-overrides":
+		err = runApplyOverrides(ctx, args)
 	case "preview":
 		err = runPreview(args)
 	default:
@@ -111,6 +114,46 @@ func runWiki(ctx context.Context, args []string) error {
 	stats, err := importer.ResolveWiki(ctx, database, importer.NewWikiClient(*rate), *workers, before, *limit)
 	log.Printf("wiki: %d lookups, %d found, %d none, %d clues updated in %s",
 		stats.Lookups, stats.Found, stats.None, stats.Clues, time.Since(start).Round(time.Second))
+	return err
+}
+
+func runApplyOverrides(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("apply-overrides", flag.ExitOnError)
+	rate := fs.Float64("rate", 10, "max Wikipedia requests per second")
+	workers := fs.Int("workers", 4, "concurrent lookups")
+	fs.Usage = func() {
+		fmt.Fprintln(fs.Output(), "usage: import-clues apply-overrides [flags] overrides.jsonl")
+		fs.PrintDefaults()
+	}
+	fs.Parse(args)
+	if fs.NArg() != 1 {
+		fs.Usage()
+		os.Exit(2)
+	}
+
+	f, err := os.Open(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	o, err := importer.ReadOverrides(f)
+	if err != nil {
+		return fmt.Errorf("%s: %w", fs.Arg(0), err)
+	}
+	log.Printf("overrides: %d responses with alternates, %d Wikipedia titles", len(o.Alternates), len(o.Titles))
+
+	database, err := db.ConnectFromEnv(ctx)
+	if err != nil {
+		return err
+	}
+	defer database.Client().Disconnect(context.Background())
+	if err := clues.Ensure(ctx, database); err != nil {
+		return err
+	}
+	start := time.Now()
+	stats, err := importer.ApplyOverrides(ctx, database, importer.NewWikiClient(*rate), o, *workers)
+	log.Printf("overrides: %d clues gained alternates; %d titles applied, %d unusable; %d clues got a summary in %s",
+		stats.AlternateClues, stats.Titles, stats.BadTitles, stats.WikiClues, time.Since(start).Round(time.Second))
 	return err
 }
 
