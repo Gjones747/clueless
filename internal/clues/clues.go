@@ -32,6 +32,9 @@ const (
 	WikiNone    WikiStatus = "none"
 )
 
+// WikiManual marks a Wikipedia article picked by hand rather than by the resolver.
+const WikiManual = "manual"
+
 // Clue is one document in the clues collection. ID is a hash of the clue text and
 // response, so re-imports upsert in place and duplicates collapse to one clue.
 type Clue struct {
@@ -48,6 +51,7 @@ type Clue struct {
 	Wiki            *Wiki      `bson:"wiki,omitempty" json:"wiki,omitempty"`
 	WikiStatus      WikiStatus `bson:"wikiStatus" json:"-"`
 	WikiCheckedAt   *time.Time `bson:"wikiCheckedAt,omitempty" json:"-"`
+	WikiSource      string     `bson:"wikiSource,omitempty" json:"-"`
 	Source          string     `bson:"source" json:"-"`
 	ImportedAt      time.Time  `bson:"importedAt" json:"-"`
 }
@@ -100,6 +104,7 @@ var Schema = bson.M{
 		},
 		"wikiStatus":    bson.M{"enum": bson.A{string(WikiPending), string(WikiFound), string(WikiNone)}},
 		"wikiCheckedAt": bson.M{"bsonType": "date"},
+		"wikiSource":    bson.M{"enum": bson.A{WikiManual}},
 		"source":        nonEmptyString,
 		"importedAt":    bson.M{"bsonType": "date"},
 	},
