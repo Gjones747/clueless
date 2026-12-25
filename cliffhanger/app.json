@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Clueless Arcade",
+    "slug": "clueless-arcade",
+    "scheme": "clueless-arcade",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": { "bundleIdentifier": "sh.gavn.clueless.arcade", "appleTeamId": "4L63J8ASKY", "supportsTablet": false, "infoPlist": { "CFBundleDisplayName": "Cliffhanger" } },
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-sqlite",
+      "expo-status-bar",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "backgroundColor": "#0E0A1E", "imageWidth": 160 }]
+    ]
+  }
+}

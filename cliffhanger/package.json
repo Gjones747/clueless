@@ -1,0 +1,35 @@
+{
+  "name": "clueless-arcade",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "test": "node --no-warnings --test 'src/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@expo-google-fonts/jersey-10": "^0.4.1",
+    "@expo-google-fonts/libre-caslon-text": "^0.4.0",
+    "@expo-google-fonts/libre-franklin": "^0.4.2",
+    "@react-native-community/netinfo": "12.0.1",
+    "expo": "~58.1.1",
+    "expo-asset": "~58.0.21",
+    "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webgpu": "^0.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}
