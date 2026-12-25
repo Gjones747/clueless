@@ -73,7 +73,9 @@ export function skinAt(bank: number): Skin {
 }
 const indexAt = (bank: number) => { let i = 0; while (i < PLACES.length - 1 && bank >= PLACES[i + 1].at) i++; return i; };
 export const placeAt = (bank: number) => PLACES[indexAt(bank)];
-export const nextPlace = (bank: number) => PLACES.find((p) => p.at > bank && p.at > 0);
+// The place you're in and the next two up, for the height line.
+export const placesNear = (bank: number) => { const i = indexAt(bank); return PLACES.slice(i, i + 3).map((p) => ({ name: p.name, at: p.at, color: p.glow })); };
+export const nextPlace = (bank: number) => PLACES.find((p) => p.at > bank);
 // Colors and backdrops change over the last stretch before a border.
 export function lookAt(bank: number): Look & { glow: RGB; air: Air } {
   const i = Math.min(indexAt(bank), PLACES.length - 2), p = PLACES[i], q = PLACES[i + 1], a = LOOKS[i], b = LOOKS[i + 1], t = clamp(1 - (q.at - bank) / Math.min(4000, (q.at - p.at) * 0.35));

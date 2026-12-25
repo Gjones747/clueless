@@ -1,9 +1,9 @@
 import { fitSign } from './art';
 import { itemOf } from '../outfits';
 import { GLOW, anim, clamp, clearTweens, ease, freeze, hex, lerp, motion, rand, shake, view, wait, type Batch, type RGB, type Scene } from './gfx';
-import { buildTiles, camps, campX, drawAir, glows, lookAt, placeAt, resetTiles, skinAt, WATER_Y, yOf } from './world';
+import { buildTiles, camps, campX, drawAir, glows, lookAt, nextPlace, placeAt, resetTiles, skinAt, WATER_Y, yOf } from './world';
 import { cluesReady, dealThree, putBack, refill, type Card } from '../game/clues';
-import { answer, banner, friends, getUi, money, save, sentence, setDock, setUi, type Outcome } from '../store';
+import { answer, banner, getUi, money, save, sentence, setDock, setUi, type Outcome } from '../store';
 import { buzz } from '../haptics';
 
 const WARM: RGB = [1, 0.62, 0.3], PALE: RGB = [0.95, 0.9, 1], GOLD: RGB = [1, 0.82, 0.48], BOARD: RGB = [0.07, 0.045, 0.1], INK: RGB = [1, 1, 1];
@@ -76,10 +76,10 @@ async function round(id: number): Promise<void> {
   ledges = ledges.filter((l) => l.y <= footY);
   options.forEach((o, i) => void wait(i * 0.03).then(() => { return anim(0.16, (v) => { o.show = v; }, ease.out); }));
   topY = Math.max(...options.map((o) => o.sign!.y + o.sign!.h)) + 6;
-  const above = friends.filter((f) => f.bank > save.bank).sort((a, b) => a.bank - b.bank)[0];
+  const above = nextPlace(save.bank);
   const o = await new Promise<Ledge>((res) => {
     choose = (i) => { if (!choose || !options[i]) return; choose = null; buzz('tick'); res(options[i]); };
-    setDock({ k: 'ledges', opts: options.map((q) => `${money(q.card!.value)}, ${q.card!.category}`), note: above ? `${above.name} is ${money(above.bank - save.bank)} up` : 'Nobody is above you', pick: (i) => choose?.(i) });
+    setDock({ k: 'ledges', opts: options.map((q) => `${money(q.card!.value)}, ${q.card!.category}`), note: above ? `${above.name} is ${money(above.at - save.bank)} up` : 'You are at the top', pick: (i) => choose?.(i) });
   });
   if (id !== run) return;
   const card = o.card!; held = card;

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, View } from 'react-native';
-import { placeAt } from '../engine/world';
+import { nextPlace, placeAt } from '../engine/world';
 import { buzz } from '../haptics';
 import { isOpen, itemOf, needText, progress, SLOTS, WARDROBE, type Item, type Slot } from '../outfits';
-import { board, money, myColor, save, stats, useUi, wear } from '../store';
+import { board, friends, money, myColor, save, stats, useUi, wear } from '../store';
 import { colors } from '../theme';
 import { Board, Cut, Dim, Row, T } from './kit';
 import { Climber, Sprite } from './Sprite';
@@ -22,6 +22,30 @@ function Tabs<K extends string>({ items, at, pick }: { items: readonly (readonly
   );
 }
 
+// Guests have no leaderboard: nothing about them is stored on the server.
+function Guest() {
+  const s = stats(), up = nextPlace(save.bank);
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>
+        <Cut color="#33264C" step={2} />
+        <Climber px={4} body={save.look.body} color={myColor()} hook={itemOf('hook', save.look.hook).hex} />
+        <View style={{ flex: 1 }}>
+          <T size={19}>Playing as a guest</T>
+          <T size={24} color={save.bank < 0 ? colors.wrong : colors.gold}>{money(save.bank)}</T>
+          <Dim size={14}>{placeAt(save.bank).name}</Dim>
+        </View>
+      </View>
+      {([['In a row', `${save.streak}`], ['Best in a row', `${s.best}`], ['Highest', money(s.top)], ['Days in a row', `${save.days}`], ...(up ? [['Next place', `${up.name}, ${money(up.at)}`]] : [])]).map(([k, v]) => <Row key={k} style={{ paddingHorizontal: 6 }}><Dim size={15}>{k}</Dim><T size={15}>{v}</T></Row>)}
+      <View style={{ padding: 14, gap: 2 }}>
+        <Cut color="#1B1226" step={2} />
+        <T size={15}>Friends need an account</T>
+        <Dim size={14}>Sign-in isn't open yet. Until then your bank stays on this phone, and an account will start fresh at $0.</Dim>
+      </View>
+    </View>
+  );
+}
+
 function Friends() {
   const [period, setPeriod] = useState<'bank' | 'week'>('bank');
   return (
@@ -35,8 +59,7 @@ function Friends() {
           <View style={{ alignItems: 'flex-end' }}><T size={18} color={p[period] < 0 ? colors.wrong : colors.gold}>{money(p[period])}</T><Dim size={13}>{p.streak} in a row</Dim></View>
         </View>
       ))}
-      <Row style={{ paddingTop: 4 }}>
-        <Dim size={13}>Sample friends for now</Dim>
+      <Row style={{ paddingTop: 4, justifyContent: 'flex-end' }}>
         <Row style={{ gap: 16 }}>{([['bank', 'All time'], ['week', 'This week']] as const).map(([k, l]) => <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: period === k }} hitSlop={10} onPress={() => { buzz('tick'); setPeriod(k); }}><T size={14} color={period === k ? colors.gold : colors.dim}>{l}</T></Pressable>)}</Row>
       </Row>
     </View>
@@ -107,12 +130,12 @@ export function Camp({ height, bottomInset, onPlay, onRest, children }: { height
         <Board ground={0} posts={false}>
           {/* Taller than the space it fills, so its bottom edge never shows. */}
           <View style={{ height: h + 30, paddingHorizontal: 12 }}>
-            <Pressable accessible accessibilityRole="button" accessibilityLabel={open ? 'Lower the board' : 'Friends and outfits'} accessibilityActions={[{ name: 'climb', label: 'Climb' }]} onAccessibilityAction={play} onPress={() => settle(!open)} hitSlop={{ top: 12, bottom: open ? 0 : 40, left: 160, right: 160 }} style={{ alignItems: 'center', gap: 4, paddingTop: 5, height: open ? 24 : 34 }}>
+            <Pressable accessible accessibilityRole="button" accessibilityLabel={open ? 'Lower the board' : friends.length ? 'Friends and outfits' : 'Guest and outfits'} accessibilityActions={[{ name: 'climb', label: 'Climb' }]} onAccessibilityAction={play} onPress={() => settle(!open)} hitSlop={{ top: 12, bottom: open ? 0 : 40, left: 160, right: 160 }} style={{ alignItems: 'center', gap: 4, paddingTop: 5, height: open ? 24 : 34 }}>
               {!open && <Arrow />}<Arrow down />
             </Pressable>
             <Animated.View style={{ flex: 1, opacity: fade(h * 0.35, rest - 20) }} pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open}>
-              <Tabs items={[['friends', 'Friends'], ['look', 'Outfits']]} at={tab} pick={setTab} />
-              <ScrollView key={tab} style={{ marginTop: 10 }} contentContainerStyle={{ paddingBottom: bottomInset + 60 }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>{tab === 'friends' ? <Friends /> : <Wardrobe />}</ScrollView>
+              <Tabs items={[['friends', friends.length ? 'Friends' : 'Guest'], ['look', 'Outfits']]} at={tab} pick={setTab} />
+              <ScrollView key={tab} style={{ marginTop: 10 }} contentContainerStyle={{ paddingBottom: bottomInset + 60 }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>{tab === 'friends' ? friends.length ? <Friends /> : <Guest /> : <Wardrobe />}</ScrollView>
             </Animated.View>
           </View>
         </Board>

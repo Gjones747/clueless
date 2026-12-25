@@ -96,18 +96,13 @@ export function answer(card: Card, typed: string | null): Outcome {
   return { result, delta, typed };
 }
 
-/* ---------- Friends: the leaderboard endpoint isn't live yet, so these are the app's mock friends ---------- */
+/* ---------- Friends: guests have none. Fill this from GET /leaderboard once accounts are live ---------- */
 export const myColor = () => itemOf('color', save.look.color).hex!;
 export function wear(slot: Slot, id: string) {
   if (!isOpen(itemOf(slot, id), stats())) return;
   save.look = { ...save.look, [slot]: id }; persist(); buzz('tick'); setUi({});
 }
-export const friends: Player[] = [
-  { id: 'u1', name: 'Maya R.', streak: 12, bank: 18200, week: 3400, color: '#e4633f' },
-  { id: 'u2', name: 'Dev K.', streak: 3, bank: 9600, week: 5200, color: '#3f8fd0' },
-  { id: 'u3', name: 'Ana L.', streak: 0, bank: 4800, week: -400, color: '#e0a92e' },
-  { id: 'u4', name: 'Theo B.', streak: 5, bank: 1200, week: 1200, color: '#8d63b8' },
-];
+export const friends: Player[] = [];
 // The friends nearest your height, always including the next one up if there is one.
 export function neighbors(bank: number, count = 3) {
   const near = [...friends].sort((a, b) => Math.abs(a.bank - bank) - Math.abs(b.bank - bank)), up = friends.filter((f) => f.bank > bank).sort((a, b) => a.bank - b.bank)[0], out = near.slice(0, count);

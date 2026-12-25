@@ -7,9 +7,9 @@ Pixel-art climbing game built on Clueless clues, for iPhone. Expo SDK 58, React 
 - Height is the bank: 12 game pixels per $100. Right +value, wrong −value, pass $0 (Coryat). Final Jeopardy is $2,000. The bank can go negative (underwater).
 - 40 places. Gaps grow about 17% each up to $720,000, then six more reach $392,665,000 (every clue right once).
 - Outfits unlock by best answer streak, highest bank, or days played in a row.
-- Title screen: drag the board down to climb, pull it up for friends and outfits. In a climb: tap a sign to pick, swipe up to leave.
+- Title screen: drag the board down to climb, pull it up for the guest card and outfits. In a climb: tap a sign to pick, swipe up to leave.
 - Clues load exactly like Clueless guest play (`src/game/clues.ts` mirrors `app/src/game/store.ts`): 500 cached, refill below 200 in 100s. Keep the two in step.
-- Friends are sample data until the backend has a leaderboard endpoint.
+- Guest play only for now. No friends or leaderboard is shown to guests, and never show made-up friends. `friends` in `src/store.ts` turns those features on once accounts exist.
 
 ## Design
 

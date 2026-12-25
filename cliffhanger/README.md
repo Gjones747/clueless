@@ -2,9 +2,9 @@
 
 A pixel-art climbing game built on Clueless, for iPhone (Expo SDK 58, React Native, WebGPU). It lives on the `cliffhanger` branch and doesn't touch the main app.
 
-Your height is your bank. Tap one of three signs, throw your hook, answer the clue. Right pulls you up by its value, wrong breaks the ledge and drops you the same distance, a pass costs nothing. Friends camp on the wall at the height of their banks.
+Your height is your bank. Tap one of three signs, throw your hook, answer the clue. Right pulls you up by its value, wrong breaks the ledge and drops you the same distance, a pass costs nothing. Everyone plays as a guest for now: bank, streak and outfits stay on the phone.
 
-On the title screen, drag the board down to climb or pull it up for friends and outfits. During a climb, swipe up to leave.
+On the title screen, drag the board down to climb or pull it up for your guest card and outfits. During a climb, swipe up to leave.
 
 ```
 npm install
@@ -37,4 +37,4 @@ Set `EXPO_PUBLIC_API_URL` to use another server (default `https://clueless-api.g
 
 Only `GET /guest/clues` is live. When accounts arrive, picking one of three signs will clash with the planned rule that tickets are answered in order, so the server will need a way to skip or swap a ticket.
 
-Friends are the app's mock friends until the leaderboard endpoint exists.
+Guests have no friends or leaderboard, as in the design doc. The code for both (wall camps, the board, passing messages) is in place and switches on when `friends` in `src/store.ts` is filled from the leaderboard endpoint.
